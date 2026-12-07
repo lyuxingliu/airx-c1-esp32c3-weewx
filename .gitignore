@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+
+# PlatformIO / IDE / OS
+.pio/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db
+
+# Keep compiled merged binary (USB flash) and app binary (Web OTA), ignore intermediate artifacts
+firmware/build/*
+!firmware/build/airx_c1_weewx.ino.merged.bin
+!firmware/build/airx_c1_weewx.ino.bin
+firmware/airx_c1_weewx/build/
+
+# Strictly exclude any reverse-engineering dumps or factory firmware backups
+backups/
+*.dis.txt
+mcufw_sram0_*.bin
+sram0_full_dis.txt
