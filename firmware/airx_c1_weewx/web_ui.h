@@ -549,6 +549,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
     }
     if (!confirm(t('confirmUpload'))) return;
 
+    if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
     const fd = new FormData();
     fd.append('firmware', file, file.name);
     $('btnOtaUpload').disabled = true;
@@ -572,11 +573,13 @@ button:disabled{opacity:.5;cursor:not-allowed}
         showMsg($('otaMsg'), t('otaDone'), true);
       } else {
         showMsg($('otaMsg'), resp.error || ('HTTP ' + xhr.status), false);
+        pollTimer = setInterval(refreshStatus, 3000);
       }
     };
     xhr.onerror = () => {
       $('btnOtaUpload').disabled = false;
       showMsg($('otaMsg'), 'Upload connection lost', false);
+      pollTimer = setInterval(refreshStatus, 3000);
     };
     xhr.send(fd);
   });

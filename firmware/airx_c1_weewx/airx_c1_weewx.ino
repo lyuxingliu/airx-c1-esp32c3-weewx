@@ -83,15 +83,31 @@ void blinkLed(int count, int onMs, int offMs) {
   }
 }
 
-void drawOled() {
+int      lastOledPm1   = -1;
+int      lastOledPm25  = -1;
+int      lastOledPm10  = -1;
+int      lastOledState = -1;
+
+void drawOled(bool force = false) {
+  if (otaStarted) return;
+  bool valid = sensor.isValid();
+  int wifiSt = (WiFi.status() == WL_CONNECTED) ? 2 : (apModeActive ? 1 : 0);
+  int p1 = valid ? static_cast<int>(sensor.getLatestPm1_0()) : -1;
+  int p2 = valid ? static_cast<int>(sensor.getLatestRaw())   : -1;
+  int p3 = valid ? static_cast<int>(sensor.getLatestPm10())  : -1;
+  if (!force && p1 == lastOledPm1 && p2 == lastOledPm25 && p3 == lastOledPm10 && wifiSt == lastOledState) {
+    return;
+  }
+  lastOledPm1 = p1; lastOledPm25 = p2; lastOledPm10 = p3; lastOledState = wifiSt;
+
   u8g2.clearBuffer();
-  if (!sensor.isValid()) {
+  if (!valid) {
     u8g2.setFont(u8g2_font_5x7_tf);
     u8g2.drawStr(0, 9, "AIRX-C1->WX");
     u8g2.drawStr(0, 22, "WAIT PM3007");
-    if (WiFi.status() == WL_CONNECTED) {
+    if (wifiSt == 2) {
       u8g2.drawStr(0, 36, "WiFi: OK");
-    } else if (apModeActive) {
+    } else if (wifiSt == 1) {
       u8g2.drawStr(0, 36, "AP: Setup");
     } else {
       u8g2.drawStr(0, 36, "WiFi: ...");
@@ -131,7 +147,7 @@ void buildDeviceIds() {
 void startApMode() {
   if (apModeActive) return;
   WiFi.mode(WIFI_AP_STA);
-  WiFi.setTxPower(WIFI_POWER_11dBm);
+  WiFi.setTxPower(WIFI_POWER_15dBm);
   WiFi.softAP(apSsid, AP_DEFAULT_PASS, 1, 0, 4);
   delay(200);
   dnsServer.start(DNS_PORT, "*", WiFi.softAPIP());
@@ -144,7 +160,7 @@ void stopApMode() {
   dnsServer.stop();
   WiFi.softAPdisconnect(true);
   WiFi.mode(WIFI_STA);
-  WiFi.setTxPower(WIFI_POWER_11dBm);
+  WiFi.setTxPower(WIFI_POWER_15dBm);
   apModeActive = false;
 }
 
@@ -153,7 +169,7 @@ void beginWifiStaAttempt() {
   WiFi.persistent(false);
   WiFi.mode(apModeActive ? WIFI_AP_STA : WIFI_STA);
   WiFi.setHostname(deviceHostname);
-  WiFi.setTxPower(WIFI_POWER_11dBm);
+  WiFi.setTxPower(WIFI_POWER_15dBm);
   WiFi.setSleep(false);
   WiFi.setAutoReconnect(true);
   WiFi.disconnect(false);
@@ -430,8 +446,9 @@ void setup() {
   pinMode(PIN_STATUS_LED, OUTPUT);
   setStatusLed(true);
 
+  u8g2.setBusClock(400000);
   u8g2.begin();
-  drawOled();
+  drawOled(true);
 
   esp_task_wdt_config_t wdtCfg = { .timeout_ms = 30000, .idle_core_mask = 0, .trigger_panic = true };
   if (esp_task_wdt_reconfigure(&wdtCfg) != ESP_OK) esp_task_wdt_init(&wdtCfg);
@@ -444,7 +461,7 @@ void setup() {
 
   WiFi.persistent(false);
   WiFi.mode(WIFI_STA);
-  WiFi.setTxPower(WIFI_POWER_11dBm);
+  WiFi.setTxPower(WIFI_POWER_15dBm);
   WiFi.setSleep(false);
   buildDeviceIds();
   WiFi.setHostname(deviceHostname);
