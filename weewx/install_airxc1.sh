@@ -136,11 +136,24 @@ try:
 except KeyError:
     pass
 
+# Add clean display labels in weewx.conf [StdReport] -> [[Defaults]] -> [[[Labels]]] -> [[[[Generic]]]]
+try:
+    std_rep = cfg.setdefault("StdReport", {})
+    defaults = std_rep.setdefault("Defaults", {})
+    labels = defaults.setdefault("Labels", {})
+    generic = labels.setdefault("Generic", {})
+    generic.setdefault("airx_pm1_0", "Airx C1 PM1.0")
+    generic.setdefault("airx_pm2_5", "Airx C1 PM2.5")
+    generic.setdefault("airx_pm10",  "Airx C1 PM10")
+except Exception:
+    pass
+
 cfg.write()
 print(f"FINAL_TOKEN={final_token}")
 
-# Also add to Belchertown skin station_observations if installed
-bt_skin = "/etc/weewx/skins/Belchertown/skin.conf"
+# Also add to Belchertown skin station_observations and graphs.conf if installed
+bt_dir = "/etc/weewx/skins/Belchertown"
+bt_skin = os.path.join(bt_dir, "skin.conf")
 if os.path.isfile(bt_skin):
     bt = ConfigObj(bt_skin, encoding="utf-8")
     extras = bt.get("Extras", {})
@@ -155,6 +168,29 @@ if os.path.isfile(bt_skin):
             extras["station_observations"] = obs
             bt.write()
             print("Updated Belchertown station_observations.")
+
+bt_graphs = os.path.join(bt_dir, "graphs.conf")
+bt_graphs_ex = os.path.join(bt_dir, "graphs.conf.example")
+if not os.path.isfile(bt_graphs) and os.path.isfile(bt_graphs_ex):
+    import shutil
+    shutil.copy2(bt_graphs_ex, bt_graphs)
+
+if os.path.isfile(bt_graphs):
+    gc = ConfigObj(bt_graphs, encoding="utf-8")
+    g_changed = False
+    for sec_name in ("homepage", "day", "week", "month", "year"):
+        if sec_name in gc and isinstance(gc[sec_name], dict):
+            if "chart_airxc1_pm" not in gc[sec_name]:
+                gc[sec_name]["chart_airxc1_pm"] = {
+                    "title": "Airx C1 空氣品質 (PM1.0 / PM2.5 / PM10)",
+                    "airx_pm1_0": {"name": "PM1.0", "color": "#38bdf8"},
+                    "airx_pm2_5": {"name": "PM2.5", "color": "#f59e0b"},
+                    "airx_pm10":  {"name": "PM10",  "color": "#a855f7"},
+                }
+                g_changed = True
+    if g_changed:
+        gc.write()
+        print("Added combined Airx C1 PM1.0/PM2.5/PM10 chart to Belchertown graphs.conf.")
 PYEOF
 
 ACTUAL_TOKEN="$(python3 - "$WEEWX_CONF" <<'PYEOF'

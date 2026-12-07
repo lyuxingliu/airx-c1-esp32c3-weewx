@@ -27,10 +27,11 @@ airx-c1-esp32c3-weewx/
 │   └── build/
 │       ├── airx_c1_weewx.ino.bin        # Web OTA 線上更新用
 │       └── airx_c1_weewx.ino.merged.bin # 全新 USB 燒錄用 (0x0)
-└── weewx/
-    ├── airxc1_service.py         # WeeWX StdService (Port 8089)
-    ├── install_airxc1.sh         # WeeWX 自動安裝腳本
-    └── weewx_snippet.conf        # weewx.conf 設定參考
+├── weewx/
+│   ├── airxc1_service.py               # WeeWX StdService (Port 8089)
+│   ├── install_airxc1.sh               # WeeWX 一鍵自動安裝腳本（含 Belchertown 合併圖表）
+│   ├── belchertown_graphs_snippet.conf # Belchertown graphs.conf 三曲線合併圖表設定參考
+│   └── weewx_snippet.conf              # weewx.conf 設定參考
 ```
 
 ## 快速開始
